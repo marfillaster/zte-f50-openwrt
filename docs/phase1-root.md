@@ -6,7 +6,8 @@ Android). It runs on Apple Silicon macOS with the Mac build of `spd_dump` from
 [dikeckaan/zte-f50-toolkit](https://github.com/dikeckaan/zte-f50-toolkit) and that toolkit's release v1
 (B09 ROM, patched TrustOS, Magisk-patched boot image).
 
-Scripts are in `scripts/phase1/`, run in order from the repository root. Every step that writes to the device asks for
+Scripts are in `macos/phase1/`, run in order from the repository root. On Windows, the same steps are
+`windows/phase1/*.ps1`: see [windows.md](windows.md). Every step that writes to the device asks for
 a typed word first.
 
 | Script | Writes to device | What it does |
@@ -31,9 +32,30 @@ also report their state as an OSC 7501 escape (shown by the Rex terminal, ignore
   (the MU3350S eSIM variant follows a different procedure).
 - USB debugging: log in at `http://192.168.0.1/` (password on the label), open
   `http://192.168.0.1/index.html#usb_port` in a new tab, turn it on. A data wipe turns it off again.
-- While the F50 runs Android it is a USB network adapter. If the Mac loses internet, move Wi-Fi above the
-  F50 service in System Settings → Network → … → Set Service Order. Download mode has no network
-  interface.
+- While the F50 runs Android it is a USB network adapter with its own default route. If the Mac loses
+  internet, see [The Mac's internet](#the-macs-internet). Download mode has no network interface.
+
+## The Mac's internet
+
+The F50 hands the Mac an address and a default route over USB, in Android and in OpenWrt alike. macOS uses the
+first service in its order that has a route. When the F50 is above Wi-Fi and has no working mobile data (no
+SIM data plan, no signal, still booting), the Mac loses internet; Wi-Fi above the F50 fixes it. Android and
+OpenWrt appear as two different services (named after the USB device: "F50" in Android, "MU300 Linux USB
+Ethernet" in OpenWrt), so each gets its place.
+
+System Settings → Network → `…` (below the list) → Set Service Order → drag Wi-Fi above the F50 entries.
+From a terminal:
+
+```sh
+networksetup -listnetworkserviceorder          # names and current order
+# list every service, in the order wanted (names as printed above)
+sudo networksetup -ordernetworkservices "Wi-Fi" "F50" "MU300 Linux USB Ethernet" "Thunderbolt Bridge"
+route -n get default | grep interface          # the Wi-Fi interface (en0) again
+```
+
+`-ordernetworkservices` takes every service `-listnetworkserviceorder` prints, not just the ones to move.
+The F50's LAN stays reachable either way: its subnet route is on the USB interface. To use the F50 as the
+Mac's uplink instead, put it first.
 
 ## Download mode
 
@@ -57,14 +79,14 @@ If direct mode never connects, the toolkit's test point is pad 13 shorted to gro
 ### 1. Setup and check
 
 ```sh
-scripts/phase1/00-setup.sh
-scripts/phase1/01-check.sh
+macos/phase1/00-setup.sh
+macos/phase1/01-check.sh
 ```
 
 ### 2. Backup
 
 ```sh
-scripts/phase1/02-backup.sh
+macos/phase1/02-backup.sh
 ```
 
 Output: `~/f50-backups/mac_<date>/` (mode 700) with `SHA256SUMS`, `partition_list.xml` and `slot_b/`. The lite
@@ -76,7 +98,7 @@ NV partitions and no firmware download replaces them. Keep a second copy outside
 ### 3. Downgrade to B09
 
 ```sh
-scripts/phase1/03-flash-b09.sh
+macos/phase1/03-flash-b09.sh
 ```
 
 Runs `spd_dump … path temp write_parts zte-f50-b09/ e userdata reset` from the release directory, the
@@ -95,7 +117,7 @@ userdata erase; after a downgrade that risks a boot loop.
 ### 4. Root
 
 ```sh
-scripts/phase1/04-root.sh            # or: scripts/phase1/04-root.sh backups/mac_<date>
+macos/phase1/04-root.sh            # or: macos/phase1/04-root.sh backups/mac_<date>
 ```
 
 One download-mode session writes `miscdata` and `ztepersist` from the backup (checked against its
@@ -107,9 +129,9 @@ modified boot image run.
 ### 5. Magisk and adb root
 
 ```sh
-scripts/phase1/05-magisk.sh
+macos/phase1/05-magisk.sh
 # on the device: Direct install, reboot, Superuser → + → Shell
-scripts/phase1/05-magisk.sh --verify
+macos/phase1/05-magisk.sh --verify
 ```
 
 - The pre-patched boot image carries Magisk 28.1. With it, `su` from adb never gets a grant prompt (the
@@ -121,14 +143,14 @@ scripts/phase1/05-magisk.sh --verify
 - The script sets the Magisk app to English per app (`cmd locale set-app-locales`; Android stays in
   Chinese) and keeps the screen on while on USB (`svc power stayon usb`). A black scrcpy window means the
   display was asleep.
-- Without scrcpy: `scripts/phase1/ui.sh tap X Y wait 2` taps and saves a screenshot. In the 31.1 app the bottom
+- Without scrcpy: `macos/phase1/ui.sh tap X Y wait 2` taps and saves a screenshot. In the 31.1 app the bottom
   bar is at y≈755: Modules 47, Superuser 143, Home 239, Logs 335, Settings 431; the Superuser `+` is at
   (425, 658).
 
 ### 6. Verify trustos
 
 ```sh
-scripts/phase1/06-verify-trustos.sh --reboots 2
+macos/phase1/06-verify-trustos.sh --reboots 2
 ```
 
 Compares the first 5,178,856 bytes of `trustos_a` and `trustos_b` with `f50b09_t.bin`. Both slots held the
@@ -141,7 +163,7 @@ trustos read back as stock after a second reboot, so run this before Phase 2.
 - Magisk 31.1, adb root, the unit's serial.
 - trustos_a and trustos_b patched.
 
-[Phase 2](PHASE_2_OPENWRT.md) starts in `~/repos/mu300-linux` with `tools/backup-device.sh` and
+[Phase 2](phase2-openwrt.md) starts in `~/repos/mu300-linux` with `tools/backup-device.sh` and
 `./install.sh --check`; the installer copies the active slot's boot chain (including the patched trustos) to
 the Linux slot.
 

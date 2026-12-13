@@ -13,7 +13,7 @@ if [[ ${1:-} == --verify ]]; then
     say "adb has root. Next: 06-verify-trustos.sh --reboots 2"
     status done "adb root ok"; exit 0
   fi
-  die "no root for adb shell (see docs/PHASE_1_ROOT.md, Magisk)"
+  die "no root for adb shell (see docs/phase1-root.md, Magisk)"
 fi
 
 APK=$MAGISK_DIR/Magisk-v$MAGISK_VERSION.apk

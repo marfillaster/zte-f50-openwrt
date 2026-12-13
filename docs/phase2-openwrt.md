@@ -1,7 +1,7 @@
 # Phase 2: OpenWrt next to Android
 
 Phase 2 installs [mu300-linux](https://github.com/dikeckaan/mu300-linux)'s `openwrt-luci` (OpenWrt 25.12
-with the MU300 control panel) on an F50 that finished [Phase 1](PHASE_1_ROOT.md) (B09, Magisk, adb root).
+with the MU300 control panel) on an F50 that finished [Phase 1](phase1-root.md) (B09, Magisk, adb root).
 Android stays on slot `_a`; OpenWrt boots from slot `_b`. The installer runs on the Mac the F50 is plugged
 into.
 
@@ -66,6 +66,12 @@ The shrink saves a transaction and backups (partition table, `misc`, boot chain)
 
 After the install the device boots OpenWrt: `ssh root@192.168.77.1`, LuCI `http://192.168.77.1`.
 
+## The Mac's internet
+
+The F50 in OpenWrt is a separate network service on the Mac ("MU300 Linux USB Ethernet") with its own default
+route. Put it below Wi-Fi the same way as the Android one:
+[Phase 1, The Mac's internet](phase1-root.md#the-macs-internet).
+
 ## Switching systems
 
 | From | To | Command |
@@ -77,7 +83,7 @@ After the install the device boots OpenWrt: `ssh root@192.168.77.1`, LuCI `http:
 
 `mu300-next-boot lock` keeps OpenWrt even after failed boots; not used here.
 
-## Scripts (`scripts/phase2/`)
+## Scripts (`macos/phase2/`, Windows: `windows/phase2/`)
 
 They run on the Mac and reach OpenWrt through adb (a root shell for the installing Mac's key). After a switch
 from Android, `adb devices` may stay empty until `adb kill-server`.
@@ -103,7 +109,7 @@ from Android, `adb devices` may stay empty until `adb kill-server`.
 
 ## LAN address
 
-`scripts/phase2/set-lan.sh 192.168.8.1`, or by hand:
+`macos/phase2/set-lan.sh 192.168.8.1`, or by hand:
 `sudo uci set network.lan.ipaddr=<a.b.c>.1; sudo uci commit network; sudo /etc/init.d/network reload`
 (what the panel's LAN setting does). An SSH session on the old address drops; adb stays.
 

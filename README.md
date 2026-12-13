@@ -1,17 +1,19 @@
-# ZTE F50: root and OpenWrt dual boot from macOS
+# ZTE F50: root and OpenWrt dual boot from macOS (and Windows)
 
 Notes and scripts for turning a ZTE F50 5G pocket router (MU300, Unisoc T760 / UMS9620) into an OpenWrt
-router that keeps Android as a fallback, using only a Mac (Apple Silicon).
+router that keeps Android as a fallback, from a Mac (Apple Silicon). A Windows version of the scripts is
+included and not yet tested on a device: [docs/windows.md](docs/windows.md).
 
-- **[Phase 1: root](docs/PHASE_1_ROOT.md)**: back up, downgrade to firmware B09, patched TrustOS and Magisk,
+- **[Phase 1: root](docs/phase1-root.md)**: back up, downgrade to firmware B09, patched TrustOS and Magisk,
   adb root. Uses the Mac build of `spd_dump` from
   [dikeckaan/zte-f50-toolkit](https://github.com/dikeckaan/zte-f50-toolkit).
-- **[Phase 2: OpenWrt](docs/PHASE_2_OPENWRT.md)**: [dikeckaan/mu300-linux](https://github.com/dikeckaan/mu300-linux)'s
+- **[Phase 2: OpenWrt](docs/phase2-openwrt.md)**: [dikeckaan/mu300-linux](https://github.com/dikeckaan/mu300-linux)'s
   `openwrt-luci` next to Android, with the 32 GB unit's `userdata` split evenly between the two, then an
   admin user, the LAN address, updates, mobile data and band notes.
 
 Tested on one F50 that came with `F50_FLYMODEM_ZYV1.0.0B13` (32 GB eMMC), on macOS 26 with a Smart (PH) SIM,
-in December 2026.
+in December 2026. The Windows scripts parse under Windows PowerShell 5.1 and mirror the tested macOS steps and
+the toolkit's own Windows `.bat` commands; they have not been run against a device.
 
 ## Read this first
 
@@ -28,14 +30,21 @@ in December 2026.
 ## Layout
 
 ```
-docs/PHASE_1_ROOT.md       root: backup, B09, TrustOS + Magisk, adb root
-docs/PHASE_2_OPENWRT.md    OpenWrt install, access, LAN, updates, mobile data, bands
-scripts/phase1/            00-setup ... 06-verify-trustos, ui.sh (zsh, macOS)
-scripts/phase2/            add-admin, apk-offline, set-lan (zsh, macOS; talk to OpenWrt over adb)
+docs/
+  phase1-root.md       root: backup, B09, TrustOS + Magisk, adb root (macOS commands)
+  phase2-openwrt.md    OpenWrt install, access, LAN, updates, mobile data, bands
+  windows.md           the same from Windows (untested on a device)
+macos/                 zsh scripts for macOS
+  phase1/              00-setup ... 06-verify-trustos, ui.sh
+  phase2/              add-admin, apk-offline, set-lan (talk to OpenWrt over adb)
+windows/               PowerShell 5.1+ scripts for Windows 10/11
+  phase1/              00-setup.ps1 ... 06-verify-trustos.ps1
+  phase2/              add-admin.ps1, apk-offline.ps1, set-lan.ps1
 ```
 
-Requirements: macOS on Apple Silicon (Intel builds `spd_dump` from source), Homebrew, `gh` (GitHub CLI, for
-release downloads), a USB-C data cable.
+Requirements, macOS: Apple Silicon (Intel builds `spd_dump` from source), Homebrew, `gh` (GitHub CLI, for
+release downloads), a USB-C data cable. Windows: Windows 10/11, winget, administrator rights once for the SPD
+drivers, a USB-C data cable.
 
 ## Credits
 
