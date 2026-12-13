@@ -1,0 +1,10 @@
+# device dumps and downloads never belong here: backups contain the IMEI and calibration data
+backups/
+f50-backups/
+*.bin
+*.img
+*.apk
+*.zip
+*.xml
+tmp/
+.DS_Store
